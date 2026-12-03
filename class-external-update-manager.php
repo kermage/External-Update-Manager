@@ -245,6 +245,29 @@ if ( ! class_exists( 'External_Update_Manager_3_0_0' ) ) {
 			return 'requires' === $key ? is_wp_version_compatible( $value ) : is_php_version_compatible( $value );
 		}
 
+		/** @return string Empty when the release meets every requirement. */
+		private function get_incompatible_message(): string {
+			$meets_wp  = $this->meets_requirement( 'requires' );
+			$meets_php = $this->meets_requirement( 'requires_php' );
+
+			if ( $meets_wp && $meets_php ) {
+				return '';
+			}
+
+			if ( ! $meets_wp && ! $meets_php ) {
+				/* translators: %s: plugin or theme name */
+				$message = __( 'There is a new version of %s available, but it does not work with your versions of WordPress and PHP.' );
+			} elseif ( ! $meets_wp ) {
+				/* translators: %s: plugin or theme name */
+				$message = __( 'There is a new version of %s available, but it does not work with your version of WordPress.' );
+			} else {
+				/* translators: %s: plugin or theme name */
+				$message = __( 'There is a new version of %s available, but it does not work with your version of PHP.' );
+			}
+
+			return sprintf( $message, $this->item_name );
+		}
+
 		/**
 		 * @param false|object|array<string, string> $data
 		 * @param object{slug: string}|null $args
@@ -481,15 +504,6 @@ if ( ! class_exists( 'External_Update_Manager_3_0_0' ) ) {
 				'notice_details_url',
 				add_query_arg( $details_args, $details_url )
 			);
-			$update_args = array(
-				'action'         => 'upgrade-' . $this->item_type,
-				$this->item_type => rawurlencode( $this->item_key ),
-				'_wpnonce'       => wp_create_nonce( 'upgrade-' . $this->item_type . '_' . $this->item_key ),
-			);
-			$update_url  = (string) $this->filter(
-				'notice_update_url',
-				add_query_arg( $update_args, self_admin_url( 'update.php' ) )
-			);
 
 			$details_link = (string) $this->filter(
 				'notice_details_link',
@@ -503,20 +517,12 @@ if ( ! class_exists( 'External_Update_Manager_3_0_0' ) ) {
 				)
 			);
 
-			$update_link = (string) $this->filter(
-				'notice_update_link',
-				sprintf(
-					'<a href="%s" class="update-link" aria-label="%s">%s</a>',
-					esc_url( $update_url ),
-					/* translators: 1: plugin name, 2: version number */
-					sprintf( __( 'Update %1$s to version %2$s' ), $this->item_name, $remote_data->new_version ),
-					__( 'update now' )
-				)
-			);
+			$incompatible = $this->get_incompatible_message();
 
-			$message = (string) $this->filter(
-				'notice_message',
-				sprintf(
+			if ( '' !== $incompatible ) {
+				$message = $incompatible . ' ' . $details_link . '.';
+			} else {
+				$message = sprintf(
 					/* translators: 1: plugin name, 2: action link/s */
 					__( 'There is a new version of %1$s available. %2$s.' ),
 					$this->item_name,
@@ -526,12 +532,37 @@ if ( ! class_exists( 'External_Update_Manager_3_0_0' ) ) {
 							/* translators: 1: view details, 2: update now */
 							__( '%1$s or %2$s' ),
 							$details_link,
-							$update_link
+							$this->get_update_link( $remote_data->new_version )
 						)
-				)
-			);
+				);
+			}
+
+			$message = (string) $this->filter( 'notice_message', $message );
 
 			echo '<div class="notice notice-info is-dismissible eum-notice" data-eum="' . esc_attr( $this->transient ) . '"><p><strong>' . wp_kses_post( $message ) . '</strong></p></div>';
+		}
+
+		private function get_update_link( string $new_version ): string {
+			$update_args = array(
+				'action'         => 'upgrade-' . $this->item_type,
+				$this->item_type => rawurlencode( $this->item_key ),
+				'_wpnonce'       => wp_create_nonce( 'upgrade-' . $this->item_type . '_' . $this->item_key ),
+			);
+			$update_url  = (string) $this->filter(
+				'notice_update_url',
+				add_query_arg( $update_args, self_admin_url( 'update.php' ) )
+			);
+
+			return (string) $this->filter(
+				'notice_update_link',
+				sprintf(
+					'<a href="%s" class="update-link" aria-label="%s">%s</a>',
+					esc_url( $update_url ),
+					/* translators: 1: plugin name, 2: version number */
+					sprintf( __( 'Update %1$s to version %2$s' ), $this->item_name, $new_version ),
+					__( 'update now' )
+				)
+			);
 		}
 
 		/** @param array<string, string> $plugin_data */
