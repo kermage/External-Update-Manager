@@ -97,6 +97,11 @@ if ( ! class_exists( 'External_Update_Manager_3_0_0' ) ) {
 	// phpcs:ignore Generic.Files.OneObjectStructurePerFile.MultipleFound
 	class External_Update_Manager_3_0_0 {
 
+		private const NO_REQUIREMENTS = array(
+			'requires'     => null,
+			'requires_php' => null,
+		);
+
 		private string $update_url;
 		/** @var array<string, string> */
 		private array $custom_arg;
@@ -109,10 +114,7 @@ if ( ! class_exists( 'External_Update_Manager_3_0_0' ) ) {
 		/** @var RemoteData|null */
 		private ?object $update_data = null;
 		/** @var array{requires: mixed, requires_php: mixed} */
-		private array $requirements = array(
-			'requires'     => null,
-			'requires_php' => null,
-		);
+		private array $requirements = self::NO_REQUIREMENTS;
 
 		/** @param array<string, string> $custom_arg */
 		public function __construct( string $full_path, string $update_url, array $custom_arg ) {
@@ -206,10 +208,7 @@ if ( ! class_exists( 'External_Update_Manager_3_0_0' ) ) {
 
 		public function reset_cached_data(): void {
 			$this->update_data  = null;
-			$this->requirements = array(
-				'requires'     => null,
-				'requires_php' => null,
-			);
+			$this->requirements = self::NO_REQUIREMENTS;
 			delete_site_transient( $this->transient );
 		}
 
