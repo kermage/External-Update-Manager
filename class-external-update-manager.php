@@ -133,6 +133,7 @@ if ( ! class_exists( 'External_Update_Manager_3_0_0' ) ) {
 			}
 
 			add_filter( 'upgrader_pre_download', array( $this, 'refuse_incompatible_download' ), 10, 4 );
+			add_filter( 'auto_update_' . $this->item_type, array( $this, 'skip_incompatible_auto_update' ), 10, 2 );
 			add_filter( 'upgrader_source_selection', array( $this, 'fix_directory_name' ), 10, 4 );
 			add_action( 'admin_init', array( $this, 'do_notices' ) );
 			add_action( 'load-update-core.php', array( $this, 'maybe_delete_transient' ) );
@@ -444,6 +445,25 @@ if ( ! class_exists( 'External_Update_Manager_3_0_0' ) ) {
 			}
 
 			return new WP_Error( 'incompatible_release', $message );
+		}
+
+		/**
+		 * Only overrides a true; the list tables pass null to ask whether anything forces the setting.
+		 *
+		 * @param bool|null $update
+		 * @param object $item
+		 * @return bool|null
+		 * */
+		public function skip_incompatible_auto_update( $update, $item ) {
+			if ( true !== $update || ! isset( $item->{$this->item_type} ) || $item->{$this->item_type} !== $this->item_key ) {
+				return $update;
+			}
+
+			if ( ! is_object( $this->get_remote_data() ) || '' === $this->get_incompatible_message() ) {
+				return $update;
+			}
+
+			return false;
 		}
 
 		/**
