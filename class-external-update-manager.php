@@ -90,6 +90,8 @@ if ( ! class_exists( 'External_Update_Manager_3_0_0' ) ) {
 	 *     sections: string,
 	 *     banners: string,
 	 *     icons: string,
+	 *     requires?: string,
+	 *     requires_php?: string,
 	 * }&\stdClass
 	 */
 	// phpcs:ignore Generic.Files.OneObjectStructurePerFile.MultipleFound
@@ -106,6 +108,11 @@ if ( ! class_exists( 'External_Update_Manager_3_0_0' ) ) {
 		private string $item_version = '';
 		/** @var RemoteData|null */
 		private ?object $update_data = null;
+		/** @var array{requires: mixed, requires_php: mixed} */
+		private array $requirements = array(
+			'requires'     => null,
+			'requires_php' => null,
+		);
 
 		/** @param array<string, string> $custom_arg */
 		public function __construct( string $full_path, string $update_url, array $custom_arg ) {
@@ -177,7 +184,14 @@ if ( ! class_exists( 'External_Update_Manager_3_0_0' ) ) {
 				unset( $transient->response[ $this->item_key ] );
 			}
 
-			if ( version_compare( $this->item_version, $remote_data->new_version, '<' ) ) {
+			if ( isset( $transient->no_update[ $this->item_key ] ) ) {
+				unset( $transient->no_update[ $this->item_key ] );
+			}
+
+			// Mirrors the WordPress.org plugin API, which reports a release needing a newer WordPress as no update.
+			$is_held_back = 'plugin' === $this->item_type && ! $this->meets_requirement( 'requires' );
+
+			if ( ! $is_held_back && version_compare( $this->item_version, $remote_data->new_version, '<' ) ) {
 				$transient->response[ $this->item_key ] = $this->format_response( $remote_data );
 
 				$transient->checked[ $this->item_key ] = $remote_data->new_version;
@@ -189,8 +203,46 @@ if ( ! class_exists( 'External_Update_Manager_3_0_0' ) ) {
 		}
 
 		public function reset_cached_data(): void {
-			$this->update_data = null;
+			$this->update_data  = null;
+			$this->requirements = array(
+				'requires'     => null,
+				'requires_php' => null,
+			);
 			delete_site_transient( $this->transient );
+		}
+
+		/**
+		 * Reads the raw Feed values captured on load, since format_response() and its filter may alter the cached data.
+		 *
+		 * @param 'requires'|'requires_php' $key
+		 */
+		private function meets_requirement( string $key ): bool {
+			$value = $this->requirements[ $key ];
+
+			if ( is_int( $value ) || is_float( $value ) ) {
+				$value = (string) $value;
+			}
+
+			// WordPress.org sends false when a release declares no requirement.
+			if ( null === $value || false === $value ) {
+				return true;
+			}
+
+			if ( ! is_string( $value ) ) {
+				return false;
+			}
+
+			$value = trim( $value );
+
+			if ( '' === $value ) {
+				return true;
+			}
+
+			if ( ! preg_match( '/^\d+(\.\d+)*$/', $value ) ) {
+				return false;
+			}
+
+			return 'requires' === $key ? is_wp_version_compatible( $value ) : is_php_version_compatible( $value );
 		}
 
 		/**
@@ -263,7 +315,11 @@ if ( ! class_exists( 'External_Update_Manager_3_0_0' ) ) {
 			}
 
 			/** @var RemoteData $data */
-			$this->update_data = $data;
+			$this->update_data  = $data;
+			$this->requirements = array(
+				'requires'     => $data->requires ?? null,
+				'requires_php' => $data->requires_php ?? null,
+			);
 
 			return $data;
 		}
