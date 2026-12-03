@@ -425,10 +425,11 @@ if ( ! class_exists( 'External_Update_Manager_3_0_0' ) ) {
 		 * Core skips requirement checks on single-item upgrades, and on bulk ones before WordPress 6.4 (plugins) and 6.5 (themes).
 		 *
 		 * @param bool|string|WP_Error $reply
+		 * @param string|null $package
 		 * @param array<string, mixed> $hook_extra
 		 * @return bool|string|WP_Error
 		 * */
-		public function refuse_incompatible_download( $reply, string $package, WP_Upgrader $upgrader, array $hook_extra = array() ) {
+		public function refuse_incompatible_download( $reply, $package, WP_Upgrader $upgrader, array $hook_extra = array() ) {
 			if ( ! isset( $hook_extra[ $this->item_type ] ) || $hook_extra[ $this->item_type ] !== $this->item_key ) {
 				return $reply;
 			}
