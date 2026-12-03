@@ -12,4 +12,4 @@ parameters:
     - COOKIE_DOMAIN
   ignoreErrors:
     - '#Constant [a-zA-Z\\_]*COOKIE_[a-zA-Z]+ not found#'
-    - '#Property External_Update_Manager[0-9\\_]+::\$item_[a-zA-Z]+ \(string\) does not accept array\|string\|false.#'
+    - '#Property External_Update_Manager[0-9\\_]+::\$item_[a-zA-Z]+ \(string\) does not accept (array\|)?string\|false.#'
