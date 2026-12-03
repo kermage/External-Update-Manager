@@ -348,6 +348,66 @@ if ( ! class_exists( 'External_Update_Manager_3_0_0' ) ) {
 			return $data;
 		}
 
+		/** @return array{php: string, wp: string} */
+		private function get_site_environment(): array {
+			return array(
+				'php' => PHP_VERSION,
+				'wp'  => $this->get_wp_version(),
+			);
+		}
+
+		/** Unmodified, as core's own update checks read it; plugins may overwrite the global. */
+		private function get_wp_version(): string {
+			if ( function_exists( 'wp_get_wp_version' ) ) {
+				return wp_get_wp_version();
+			}
+
+			$file = ABSPATH . WPINC . '/version.php';
+
+			if ( ! file_exists( $file ) ) {
+				return get_bloginfo( 'version' );
+			}
+
+			require $file;
+
+			/** @var string $wp_version */
+			return $wp_version;
+		}
+
+		/**
+		 * Replaces only the Site environment arguments, leaving every other query pair exactly as given.
+		 *
+		 * @param array{php: string, wp: string} $environment
+		 */
+		private function add_site_environment( string $url, array $environment ): string {
+			$fragment = '';
+			$position = strpos( $url, '#' );
+
+			if ( false !== $position ) {
+				$fragment = substr( $url, $position );
+				$url      = substr( $url, 0, $position );
+			}
+
+			$parts = explode( '?', $url, 2 );
+			$pairs = array();
+
+			if ( isset( $parts[1] ) ) {
+				foreach ( explode( '&', $parts[1] ) as $pair ) {
+					$key = urldecode( explode( '=', $pair, 2 )[0] );
+
+					if ( '' !== $pair && ! isset( $environment[ $key ] ) ) {
+						$pairs[] = $pair;
+					}
+				}
+			}
+
+			foreach ( $environment as $key => $value ) {
+				$pairs[] = $key . '=' . rawurlencode( $value );
+			}
+
+			return $parts[0] . '?' . implode( '&', $pairs ) . $fragment;
+		}
+
 		/** @return null|array<string, string> */
 		private function call_remote_api(): ?array {
 			$defaults = array(
@@ -355,7 +415,8 @@ if ( ! class_exists( 'External_Update_Manager_3_0_0' ) ) {
 				'timeout' => 10,
 			);
 			$options  = array_merge( $defaults, $this->custom_arg );
-			$response = wp_remote_request( (string) $this->filter( 'api_update_url', $this->update_url ), (array) $this->filter( 'api_request_options', $options ) );
+			$url      = $this->add_site_environment( $this->update_url, $this->get_site_environment() );
+			$response = wp_remote_request( (string) $this->filter( 'api_update_url', $url ), (array) $this->filter( 'api_request_options', $options ) );
 
 			if ( is_wp_error( $response ) ) {
 				return null;
