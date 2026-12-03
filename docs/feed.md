@@ -12,4 +12,4 @@ The `update URL` given to `EUM_Handler::run()` serves a JSON document describing
   They are already on the URL the `eum_<type>_<slug>_api_update_url` filter receives, so a callback there keeps or removes them. Remove them there when the `update URL` cannot take extra arguments, such as a pre-signed URL whose signature covers the query string.
 * User agent: the WordPress default, `WordPress/<version>; <site URL>`
 
-The response is cached for an hour by default (change it through the `eum_<type>_<slug>_remote_data_expiration` filter).
+The response is cached for an hour by default (change it through the `eum_<type>_<slug>_remote_data_expiration` filter), and requested again sooner when the site's PHP or WordPress version changes.

@@ -322,9 +322,17 @@ if ( ! class_exists( 'External_Update_Manager_3_0_0' ) ) {
 				return $this->update_data;
 			}
 
-			$data = get_site_transient( $this->transient );
+			$environment = $this->get_site_environment();
+			$cached      = get_site_transient( $this->transient );
 
-			if ( ! is_object( $data ) ) {
+			if (
+				is_array( $cached ) &&
+				isset( $cached['environment'], $cached['data'] ) &&
+				$cached['environment'] === $environment &&
+				is_array( $cached['data'] )
+			) {
+				$data = (object) $cached['data'];
+			} else {
 				$data = $this->filter( 'remote_update_data', $this->call_remote_api() );
 
 				if ( empty( $data ) ) {
@@ -335,7 +343,15 @@ if ( ! class_exists( 'External_Update_Manager_3_0_0' ) ) {
 
 				$expiration = (int) $this->filter( 'remote_data_expiration', HOUR_IN_SECONDS );
 
-				set_site_transient( $this->transient, $data, $expiration );
+				// The Feed's answer depends on the reported environment, so a cache fetched under another one is stale.
+				set_site_transient(
+					$this->transient,
+					array(
+						'environment' => $environment,
+						'data'        => (array) $data,
+					),
+					$expiration
+				);
 			}
 
 			/** @var RemoteData $data */
