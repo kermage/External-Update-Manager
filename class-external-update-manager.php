@@ -333,7 +333,7 @@ if ( ! class_exists( 'External_Update_Manager_3_0_0' ) ) {
 			) {
 				$data = (object) $cached['data'];
 			} else {
-				$data = $this->filter( 'remote_update_data', $this->call_remote_api() );
+				$data = $this->filter( 'remote_update_data', $this->call_remote_api( $environment ) );
 
 				if ( empty( $data ) ) {
 					return null;
@@ -424,14 +424,17 @@ if ( ! class_exists( 'External_Update_Manager_3_0_0' ) ) {
 			return $parts[0] . '?' . implode( '&', $pairs ) . $fragment;
 		}
 
-		/** @return null|array<string, string> */
-		private function call_remote_api(): ?array {
+		/**
+		 * @param array{php: string, wp: string} $environment
+		 * @return null|array<string, string>
+		 */
+		private function call_remote_api( array $environment ): ?array {
 			$defaults = array(
 				'method'  => 'GET',
 				'timeout' => 10,
 			);
 			$options  = array_merge( $defaults, $this->custom_arg );
-			$url      = $this->add_site_environment( $this->update_url, $this->get_site_environment() );
+			$url      = $this->add_site_environment( $this->update_url, $environment );
 			$response = wp_remote_request( (string) $this->filter( 'api_update_url', $url ), (array) $this->filter( 'api_request_options', $options ) );
 
 			if ( is_wp_error( $response ) ) {
