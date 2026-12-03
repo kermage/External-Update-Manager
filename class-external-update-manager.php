@@ -132,6 +132,7 @@ if ( ! class_exists( 'External_Update_Manager_3_0_0' ) ) {
 				add_action( 'in_plugin_update_message-' . $this->item_key, array( $this, 'plugin_update_message' ) );
 			}
 
+			add_filter( 'upgrader_pre_download', array( $this, 'refuse_incompatible_download' ), 10, 4 );
 			add_filter( 'upgrader_source_selection', array( $this, 'fix_directory_name' ), 10, 4 );
 			add_action( 'admin_init', array( $this, 'do_notices' ) );
 			add_action( 'load-update-core.php', array( $this, 'maybe_delete_transient' ) );
@@ -419,6 +420,31 @@ if ( ! class_exists( 'External_Update_Manager_3_0_0' ) ) {
 			}
 		}
 
+
+		/**
+		 * Core skips requirement checks on single-item upgrades, and on bulk ones before WordPress 6.4 (plugins) and 6.5 (themes).
+		 *
+		 * @param bool|string|WP_Error $reply
+		 * @param array<string, mixed> $hook_extra
+		 * @return bool|string|WP_Error
+		 * */
+		public function refuse_incompatible_download( $reply, string $package, WP_Upgrader $upgrader, array $hook_extra = array() ) {
+			if ( ! isset( $hook_extra[ $this->item_type ] ) || $hook_extra[ $this->item_type ] !== $this->item_key ) {
+				return $reply;
+			}
+
+			if ( ! is_object( $this->get_remote_data() ) ) {
+				return $reply;
+			}
+
+			$message = $this->get_incompatible_message();
+
+			if ( '' === $message ) {
+				return $reply;
+			}
+
+			return new WP_Error( 'incompatible_release', $message );
+		}
 
 		/**
 		 * @param array<string, string> $hook_extra
