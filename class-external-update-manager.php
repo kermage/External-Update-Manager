@@ -9,7 +9,7 @@
  * @package External Update Manager
  * @link    https://github.com/kermage/External-Update-Manager
  * @author  Gene Alyson Fortunado Torcende
- * @version 3.0.0
+ * @version 3.1.0
  * @license GPL-3.0
  */
 
@@ -63,9 +63,9 @@ if ( ! class_exists( 'EUM_Handler' ) ) {
 
 }
 
-if ( ! class_exists( 'External_Update_Manager_3_0_0' ) ) {
+if ( ! class_exists( 'External_Update_Manager_3_1_0' ) ) {
 
-	EUM_Handler::add_version( '3.0.0' );
+	EUM_Handler::add_version( '3.1.0' );
 
 	/**
 	 * @package External Update Manager
@@ -95,7 +95,7 @@ if ( ! class_exists( 'External_Update_Manager_3_0_0' ) ) {
 	 * }&\stdClass
 	 */
 	// phpcs:ignore Generic.Files.OneObjectStructurePerFile.MultipleFound
-	class External_Update_Manager_3_0_0 {
+	class External_Update_Manager_3_1_0 {
 
 		private const NO_REQUIREMENTS = array(
 			'requires'     => null,
